@@ -4,6 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="format-detection" content="telephone=no" />
+<meta property="og:title" content="长沙 48 小时 · 元旦实景漫游地图" />
+<meta property="og:description" content="2027 元旦 4 人长沙实时动线、高德街道/卫星图、朵亚酒店红星、行前抢票与随身清单" />
 <title>长沙 48 小时 · 元旦实景漫游地图</title>
 <link rel="stylesheet" href="./leaflet.css" />
 <style>
@@ -32,11 +34,12 @@
 
   /* ---------- 左侧/下方主面板 ---------- */
   .panel{
-    width:420px;flex:none;display:flex;flex-direction:column;position:relative;z-index:5;
+    width:426px;flex:none;display:flex;flex-direction:column;position:relative;z-index:10;
     background:
       radial-gradient(90% 35% at 100% 0%, rgba(226,97,58,.14), transparent 70%),
       radial-gradient(120% 45% at 0% 0%, #1A2D3B 0%, #0D161F 68%);
     border-right:1px solid var(--line);min-height:0;
+    box-shadow:6px 0 24px rgba(5,10,16,.28);
   }
   .hero{padding:11px 15px 8px;flex:none;}
   .hero-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
@@ -86,23 +89,11 @@
   }
   .mini-btn.accent{border-color:rgba(255,213,153,.45);background:rgba(255,213,153,.15);color:#FFE2B5;}
   .mini-btn.on{background:#DFA954;color:#111B24;border-color:#DFA954;}
-  .prog-track{
-    margin-top:7px;height:5px;border-radius:999px;background:rgba(255,255,255,.09);
-    position:relative;overflow:hidden;
-  }
-  .prog-fill{
-    height:100%;border-radius:999px;width:12%;
-    background:linear-gradient(90deg,#DFA954,#E2613A,#129696);transition:width .3s ease;
-  }
-  .prog-meta{
-    display:flex;justify-content:space-between;align-items:center;margin-top:4px;
-    font-size:10.5px;color:#93A7B6;gap:6px;
-  }
+  .prog-track{margin-top:7px;height:5px;border-radius:999px;background:rgba(255,255,255,.09);position:relative;overflow:hidden;}
+  .prog-fill{height:100%;border-radius:999px;width:12%;background:linear-gradient(90deg,#DFA954,#E2613A,#129696);transition:width .3s ease;}
+  .prog-meta{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:10.5px;color:#93A7B6;gap:6px;}
   .prog-meta b{color:#F5EFE4;font-weight:700;white-space:nowrap;}
-  .sim-row{
-    margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.12);
-    display:none;align-items:center;gap:8px;font-size:11px;
-  }
+  .sim-row{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.12);display:none;align-items:center;gap:8px;font-size:11px;}
   .sim-row.show{display:flex;}
   .sim-range{flex:1;accent-color:#E2613A;height:4px;cursor:pointer;}
   .sim-val{font-variant-numeric:tabular-nums;color:#FFD599;font-weight:700;min-width:68px;text-align:right;}
@@ -119,67 +110,112 @@
   }
   .tabs button.on{background:var(--paper);color:#132029;box-shadow:0 3px 10px rgba(0,0,0,.25);}
 
-  /* ---------- 精简图形化时间轴 ---------- */
+  /* ---------- 升级 #3：真正的路线连线时间轴 ---------- */
   .scroll{
-    flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 14px 16px;
+    flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 14px 20px;
     scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent;min-height:0;
   }
   .sep{
     font-size:10.5px;letter-spacing:1.4px;color:#8297A6;font-weight:700;
-    padding:10px 2px 6px;display:flex;align-items:center;gap:8px;
+    padding:10px 2px 8px;display:flex;align-items:center;gap:8px;
   }
   .sep::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.14),transparent);}
 
   .now-line{
-    display:flex;align-items:center;gap:7px;margin:5px 0;padding:4px 9px;
+    display:flex;align-items:center;gap:7px;margin:6px 0 8px;padding:4px 9px;
     border-radius:8px;background:rgba(229,77,66,.18);border:1px solid rgba(229,77,66,.48);
     font-size:11px;font-weight:700;color:#FFA39B;
   }
   .now-line .dot-now{width:7px;height:7px;border-radius:50%;background:#FF5A4E;flex:none;animation:pulse 1.5s infinite;}
   .now-line::after{content:"";flex:1;height:1.5px;background:linear-gradient(90deg,rgba(255,90,78,.7),transparent);}
 
-  .stop{
-    display:flex;align-items:center;gap:9px;padding:8px 10px;margin-bottom:6px;
-    border-radius:12px;cursor:pointer;transition:background .15s,border-color .15s,opacity .15s;
-    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);
+  /* 时间轴每一行：左时间 + 竖向路线轨道 + 右侧目的地卡片/交通胶囊 */
+  .tl-row{
+    display:grid;grid-template-columns:38px 18px 1fr;column-gap:8px;align-items:stretch;
+    cursor:pointer;position:relative;
   }
-  .stop.move{background:transparent;border:none;padding:4px 10px;margin-bottom:4px;opacity:.78;}
-  .stop:hover{background:rgba(255,255,255,.07);}
-  .stop.active{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);}
-  .stop.past{opacity:.48;}
-  .stop.current{background:rgba(226,97,58,.15);border-color:rgba(226,97,58,.5);}
-  .stop.d2.current{background:rgba(18,150,150,.18);border-color:rgba(18,150,150,.5);}
+  .tl-row.past{opacity:.48;}
 
-  .st-time{width:38px;flex:none;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;}
-  .stop.d1 .st-time{color:#F0A36E;}
-  .stop.d2 .st-time{color:#5BD2CE;}
-  .stop.move .st-time{font-size:11px;opacity:.65;font-weight:600;}
+  .tl-time{
+    font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;
+    padding-top:11px;line-height:1;
+  }
+  .tl-row.d1 .tl-time{color:#F0A36E;}
+  .tl-row.d2 .tl-time{color:#5BD2CE;}
+  .tl-row.move .tl-time{font-size:10.5px;opacity:.55;font-weight:600;padding-top:10px;}
+
+  /* 竖向连线轨道 */
+  .tl-rail{position:relative;display:flex;justify-content:center;}
+  .tl-rail::before{
+    content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);
+    background:rgba(226,97,58,.32);
+  }
+  .tl-row.d2 .tl-rail::before{background:rgba(18,150,150,.36);}
+  .tl-row.is-first .tl-rail::before{top:16px;}
+  .tl-row.is-last .tl-rail::before{bottom:calc(100% - 16px);}
+  .tl-row.move .tl-rail::before{
+    width:0;border-left:2px dashed rgba(226,97,58,.45);background:none;
+  }
+  .tl-row.d2.move .tl-rail::before{border-left-color:rgba(18,150,150,.5);}
+
+  /* 轨道上的节点圆点 */
+  .tl-node{
+    width:12px;height:12px;border-radius:50%;margin-top:11px;z-index:2;flex:none;
+    border:2px solid #0E1720;background:var(--d1);
+    box-shadow:0 0 0 3px rgba(226,97,58,.2);transition:transform .16s;
+  }
+  .tl-row.d2 .tl-node{background:var(--d2);box-shadow:0 0 0 3px rgba(18,150,150,.22);}
+  .tl-row.hotel-row .tl-node{background:#E52D27;box-shadow:0 0 0 3px rgba(229,45,39,.28);}
+  .tl-row.active .tl-node{transform:scale(1.28);}
+  .tl-row.move .tl-node{
+    width:7px;height:7px;margin-top:12px;background:#8CA2B2;border-width:1.5px;box-shadow:none;
+  }
+
+  /* 目的地卡片 */
+  .poi-card{
+    display:flex;align-items:center;gap:9px;padding:8px 10px;margin:3px 0 5px;
+    border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
+    transition:background .15s,border-color .15s,transform .15s;min-width:0;
+  }
+  .tl-row:hover .poi-card{background:rgba(255,255,255,.075);}
+  .tl-row.active .poi-card{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26);}
+  .tl-row.current .poi-card{background:rgba(226,97,58,.16);border-color:rgba(226,97,58,.52);}
+  .tl-row.d2.current .poi-card{background:rgba(18,150,150,.18);border-color:rgba(18,150,150,.52);}
 
   .st-ico{
-    width:30px;height:30px;border-radius:10px;flex:none;position:relative;
+    width:29px;height:29px;border-radius:9px;flex:none;position:relative;
     display:flex;align-items:center;justify-content:center;font-size:15px;
-    background:rgba(255,255,255,.07);
+    background:rgba(226,97,58,.16);border:1px solid rgba(226,97,58,.28);
   }
-  .stop.d1.poi .st-ico{background:rgba(226,97,58,.18);border:1px solid rgba(226,97,58,.32);}
-  .stop.d2.poi .st-ico{background:rgba(18,150,150,.18);border:1px solid rgba(18,150,150,.32);}
-  .stop.move .st-ico{width:24px;height:24px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.06);margin:0 3px;}
+  .tl-row.d2 .st-ico{background:rgba(18,150,150,.16);border-color:rgba(18,150,150,.3);}
+  .tl-row.hotel-row .st-ico{background:rgba(229,45,39,.2);border-color:rgba(229,45,39,.45);}
   .st-num{
-    position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;
-    font-size:9.5px;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center;
-    border:1.5px solid #0E1720;font-style:normal;
+    position:absolute;top:-5px;right:-5px;width:15px;height:15px;border-radius:50%;
+    font-size:9px;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center;
+    border:1.5px solid #0E1720;font-style:normal;background:var(--d1);
   }
-  .d1 .st-num{background:var(--d1);}
-  .d2 .st-num{background:var(--d2);}
+  .tl-row.d2 .st-num{background:var(--d2);}
+  .tl-row.hotel-row .st-num{background:#E52D27;}
 
   .st-body{flex:1;min-width:0;}
   .st-title{font-size:13px;font-weight:700;color:#F5F0E6;line-height:1.3;display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
-  .stop.move .st-title{font-size:12px;font-weight:500;color:#A7B8C5;}
   .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
   .chip{font-size:10.5px;font-weight:600;padding:1.5px 6px;border-radius:5px;background:rgba(255,255,255,.07);color:#B8C7D2;white-space:nowrap;}
   .chip.warn{background:rgba(229,77,66,.2);color:#FFA098;border:1px solid rgba(229,77,66,.35);}
   .chip.gold{background:rgba(223,169,84,.18);color:#F7D18E;}
   .chip.now{background:#E54D42;color:#fff;}
   .st-arrow{color:#5A6D7B;font-size:13px;flex:none;}
+
+  /* 交通连线胶囊（轻巧嵌在两站之间） */
+  .move-pill{
+    display:inline-flex;align-items:center;gap:6px;margin:4px 0 6px;padding:4px 10px;
+    border-radius:999px;background:rgba(255,255,255,.055);border:1px dashed rgba(255,255,255,.15);
+    font-size:11.5px;color:#B2C3D0;max-width:100%;transition:background .15s,border-color .15s;
+  }
+  .tl-row.move:hover .move-pill,.tl-row.move.active .move-pill{
+    background:rgba(242,179,61,.16);border-color:rgba(242,179,61,.5);color:#FFE6B3;
+  }
+  .move-pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 
   /* 行前抢票卡片 */
   .pre-card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:9px 11px;margin-bottom:8px;}
@@ -204,74 +240,79 @@
   .foot b{color:#E8EFF4;}
   .foot-copy{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#EFEAE0;font-size:11px;font-weight:700;padding:4px 9px;border-radius:7px;cursor:pointer;flex:none;white-space:nowrap;}
 
-  /* ---------- 地图区（Leaflet 真实高德街道底图 + 自定义标号） ---------- */
-  .map-wrap{flex:1;position:relative;background:#EDF0F2;min-width:0;overflow:hidden;}
-  #lmap{position:absolute;inset:0;z-index:1;background:#EDF0F2;}
-  .leaflet-control-attribution{display:none!important;}
-  .leaflet-control-zoom{display:none!important;}
+  /* ---------- 升级 #1：底图柔化滤镜 + 流动路线动画 + 防重叠标签 ---------- */
+  .map-wrap{flex:1;position:relative;background:#EAE7DF;min-width:0;overflow:hidden;}
+  #lmap{position:absolute;inset:0;z-index:1;background:#EAE7DF;}
+  .leaflet-control-attribution,.leaflet-control-zoom{display:none!important;}
 
-  /* 自定义 Leaflet 标记样式 */
-  .cs-pin{
-    position:relative;display:inline-flex;align-items:center;justify-content:center;
-    pointer-events:auto;cursor:pointer;
+  /* 高德街道底图柔化滤镜（去杂色、让彩色路线和红星更突出；卫星模式下自动关闭） */
+  .map-wrap.soft-tiles .leaflet-tile-pane{
+    filter:saturate(0.68) contrast(0.96) sepia(0.09) brightness(0.99);
+    transition:filter .25s ease;
   }
+  .map-wrap::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:20px;z-index:500;pointer-events:none;
+    background:linear-gradient(180deg,rgba(13,22,31,0),rgba(13,22,31,.24));
+  }
+
+  /* 流动方向虚线动画 */
+  @keyframes routeFlow{
+    from{stroke-dashoffset:28;}
+    to{stroke-dashoffset:0;}
+  }
+  .route-flow{
+    animation:routeFlow 1.25s linear infinite;
+    pointer-events:none;
+  }
+
+  /* 自定义 Leaflet 标记 + 四方向防打架避让胶囊 */
+  .cs-pin{position:relative;display:inline-flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;}
   .cs-dot{
     width:24px;height:24px;border-radius:50%;color:#fff;font-size:11px;font-weight:800;
     display:flex;align-items:center;justify-content:center;
-    border:2.4px solid #fff;box-shadow:0 3px 10px rgba(10,20,30,.32);
-    transition:transform .16s ease;
+    border:2.4px solid #fff;box-shadow:0 3px 10px rgba(10,20,30,.32);transition:transform .16s ease;
   }
-  .cs-pin.active .cs-dot{transform:scale(1.22);box-shadow:0 0 0 5px rgba(226,97,58,.28),0 4px 12px rgba(10,20,30,.36);}
-  .cs-pin.d2.active .cs-dot{box-shadow:0 0 0 5px rgba(18,150,150,.3),0 4px 12px rgba(10,20,30,.36);}
+  .cs-pin.active .cs-dot{transform:scale(1.24);box-shadow:0 0 0 5px rgba(226,97,58,.3),0 4px 12px rgba(10,20,30,.36);}
+  .cs-pin.d2.active .cs-dot{box-shadow:0 0 0 5px rgba(18,150,150,.32),0 4px 12px rgba(10,20,30,.36);}
   .cs-pin.now::before{
     content:"";position:absolute;inset:-8px;border-radius:50%;
     background:rgba(229,77,66,.3);animation:pulse 1.6s infinite;
   }
   .cs-pill{
-    position:absolute;left:26px;top:50%;transform:translateY(-50%);
-    background:rgba(255,255,255,.96);color:#172530;font-size:10.5px;font-weight:800;
+    position:absolute;background:rgba(255,255,255,.96);color:#172530;font-size:10.5px;font-weight:800;
     padding:2px 7px;border-radius:999px;white-space:nowrap;
     border:1.5px solid var(--pcol,#E2613A);box-shadow:0 3px 10px rgba(10,20,30,.18);
-    font-variant-numeric:tabular-nums;
+    font-variant-numeric:tabular-nums;pointer-events:none;
   }
-  .cs-pin.active .cs-pill,.cs-pin.now .cs-pill{
-    background:#14222B;color:#FFF7EB;border-color:#14222B;
-  }
+  .cs-pin.dir-right .cs-pill{left:27px;top:50%;transform:translateY(-50%);}
+  .cs-pin.dir-left  .cs-pill{right:27px;top:50%;transform:translateY(-50%);}
+  .cs-pin.dir-top   .cs-pill{left:50%;bottom:27px;transform:translateX(-50%);}
+  .cs-pin.dir-bottom .cs-pill{left:50%;top:27px;transform:translateX(-50%);}
+  .cs-pin.active .cs-pill,.cs-pin.now .cs-pill{background:#14222B;color:#FFF7EB;border-color:#14222B;}
 
-  /* 朵亚酒店红色五角星常驻标志 */
-  .hotel-pin{
-    position:relative;display:inline-flex;align-items:center;cursor:pointer;
-  }
-  .hotel-star-wrap{
-    width:32px;height:32px;display:flex;align-items:center;justify-content:center;position:relative;
-  }
-  .hotel-star-wrap::before{
-    content:"";position:absolute;inset:-4px;border-radius:50%;
-    background:rgba(229,45,39,.24);
-  }
+  /* 朵亚酒店红色五角星 */
+  .hotel-pin{position:relative;display:inline-flex;align-items:center;cursor:pointer;}
+  .hotel-star-wrap{width:32px;height:32px;display:flex;align-items:center;justify-content:center;position:relative;}
+  .hotel-star-wrap::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:rgba(229,45,39,.26);animation:pulse 2.4s infinite;}
   .hotel-tag{
     margin-left:2px;background:#C9221D;color:#fff;font-size:10.5px;font-weight:800;
     padding:2px 8px;border-radius:999px;border:1.5px solid #fff;white-space:nowrap;
     box-shadow:0 3px 10px rgba(180,25,20,.32);
   }
 
-  .hud{
-    position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;
-    align-items:flex-start;gap:10px;pointer-events:none;z-index:600;
-  }
+  .hud{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;z-index:600;}
   .hud > *{pointer-events:auto;}
   .hud-title{
     background:rgba(255,255,255,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-    padding:6px 11px;border-radius:11px;box-shadow:0 6px 18px rgba(15,25,35,.14);
-    border:1px solid rgba(255,255,255,.8);
+    padding:6px 11px;border-radius:11px;box-shadow:0 6px 18px rgba(15,25,35,.14);border:1px solid rgba(255,255,255,.8);
   }
   .hud-title .h1{font-size:12px;font-weight:800;color:#15222B;display:flex;align-items:center;gap:6px;}
   .hud-title .h1 i{width:8px;height:8px;border-radius:50%;background:var(--mc);display:inline-block;}
   .map-tools{display:flex;flex-direction:column;gap:5px;}
   .mbtn{
     border:1px solid rgba(15,25,35,.1);background:rgba(255,255,255,.95);color:#1E2E3A;
-    font-size:12px;font-weight:700;padding:5px 9px;border-radius:9px;cursor:pointer;
-    box-shadow:0 4px 12px rgba(15,25,35,.14);min-width:34px;text-align:center;
+    font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:9px;cursor:pointer;
+    box-shadow:0 4px 12px rgba(15,25,35,.14);min-width:36px;text-align:center;
   }
   .mbtn:active{transform:scale(.94);}
 
@@ -286,26 +327,40 @@
   .lg-walk{width:13px;height:0;border-top:2.5px dotted var(--mc);}
   .lg-taxi{width:13px;height:0;border-top:2.5px dashed #5C6E7D;}
 
-  /* 详情抽屉卡片 */
+  /* ---------- 升级 #2：带「上一站 / 下一站」飞跃导览的详情抽屉 ---------- */
   .card{
-    position:fixed;right:16px;bottom:16px;width:336px;z-index:1000;
+    position:fixed;right:16px;bottom:16px;width:344px;z-index:1000;
     background:rgba(255,255,255,.98);border-radius:16px;padding:13px 15px;
     box-shadow:0 18px 44px rgba(10,18,26,.28);border:1px solid rgba(15,25,35,.08);
     border-left:4px solid var(--mc);
     transform:translateY(20px);opacity:0;pointer-events:none;transition:.22s ease;
   }
   .card.show{transform:none;opacity:1;pointer-events:auto;}
-  .c-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+  .c-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;}
   .c-time{font-size:12px;font-weight:800;color:var(--mc);font-variant-numeric:tabular-nums;}
+  .c-step{font-size:10.5px;font-weight:700;color:#7D8E9B;background:#F0F4F7;padding:2px 7px;border-radius:999px;margin-left:auto;}
   .c-close{border:none;background:#EEF2F5;color:#475966;width:24px;height:24px;border-radius:50%;font-size:14px;font-weight:700;cursor:pointer;line-height:24px;text-align:center;}
   .c-name{font-size:15px;font-weight:800;color:#14212B;line-height:1.35;}
   .c-addr{font-size:11.5px;color:#738492;margin-top:2px;}
   .c-desc{font-size:12px;color:#4F606D;line-height:1.55;margin-top:6px;}
   .c-warn{margin-top:6px;padding:5px 8px;border-radius:7px;background:#FFF1F0;color:#C4342B;font-size:11.5px;font-weight:600;border:1px solid #FFD2CE;}
-  .c-actions{display:flex;gap:7px;margin-top:10px;}
+  .c-actions{display:flex;gap:6px;margin-top:10px;}
   .nav-btn{flex:1;text-align:center;text-decoration:none;font-size:12px;font-weight:700;padding:7px 6px;border-radius:9px;border:1px solid #D9E2E8;color:#1A2A36;background:#F6F8FA;cursor:pointer;font-family:inherit;white-space:nowrap;}
   .nav-btn.primary{background:#16242E;color:#FFF6E8;border-color:#16242E;}
   .nav-btn.copied{background:#2FA86E;color:#fff;border-color:#2FA86E;}
+
+  .c-tour{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin-top:9px;padding-top:8px;border-top:1px solid #ECEFF2;
+  }
+  .tour-btn{
+    flex:1;border:1px solid #DDE4EA;background:#FAFBFD;color:#233442;
+    font-size:11.5px;font-weight:700;padding:6px 8px;border-radius:8px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  .tour-btn:active{transform:scale(.97);}
+  .tour-btn:disabled{opacity:.38;cursor:default;}
 
   .toast{
     position:fixed;left:50%;top:18px;transform:translate(-50%,-16px);z-index:1200;
@@ -321,7 +376,7 @@
     .app{flex-direction:column-reverse;}
     .map-wrap{height:var(--map-h, 45dvh);flex:none;transition:height .16s ease;}
     .app.dragging-split .map-wrap{transition:none;}
-    .panel{width:100%;flex:1;height:auto;min-height:0;border-right:none;}
+    .panel{width:100%;flex:1;height:auto;min-height:0;border-right:none;box-shadow:0 -8px 24px rgba(5,10,16,.28);}
     .app.pre-mode .map-wrap{height:0!important;overflow:hidden;}
     .app.pre-mode .splitter{display:none;}
     .splitter{
@@ -393,7 +448,7 @@
     </footer>
   </aside>
 
-  <main class="map-wrap" id="mapWrap">
+  <main class="map-wrap soft-tiles" id="mapWrap">
     <div id="lmap"></div>
     <div class="hud">
       <div class="hud-title"><div class="h1"><i></i><span id="hudH1">Day 1 · 1月1日</span></div></div>
@@ -401,7 +456,7 @@
         <button class="mbtn" id="zoomIn" title="放大">＋</button>
         <button class="mbtn" id="zoomOut" title="缩小">－</button>
         <button class="mbtn" id="resetBtn" title="全貌">全貌</button>
-        <button class="mbtn" id="layerBtn" title="切换底图">卫星</button>
+        <button class="mbtn" id="layerBtn" title="切换底图风格">柔化</button>
       </div>
     </div>
     <div class="legend">
@@ -421,9 +476,6 @@
 (function(){
   "use strict";
 
-  /* =========================================================
-     1. 坐标（GCJ-02，与高德真实街道底图 100% 精准对齐）
-     ========================================================= */
   var P = {
     csStation: [28.1946, 113.0075],
     yuanjial:  [28.1947, 113.0025],
@@ -460,26 +512,27 @@
     wanda:     [28.2002, 112.9734]
   };
 
+  /* 每个 POI 配置 dir（left/right/top/bottom）防止五一广场密集点位胶囊互相打架 */
   var POIS = {
-    p1:  {day:1, n:1,  ico:"🚄", time:"07:30", name:"长沙站 · 抵达", nav:"长沙站", addr:"芙蓉区车站中路406号", desc:"地铁 2 号线 4 站到五一广场（约 10–12 分钟 / 2 元）。背包重顺路放酒店前台，轻的话直奔橘子洲。", pos:P.csStation},
-    p2:  {day:1, n:2,  ico:"🍜", time:"08:05", name:"和记粉馆 · 早餐", nav:"和记粉馆(坡子街店)", addr:"天心区坡子街/解放西路", desc:"肉丝粉 12 元、酸辣粉 13 元。吃完往西走 300m 到「湘江中路站」坐 2 号线 1 站上橘子洲。", pos:P.heji},
-    p3:  {day:1, n:3,  ico:"🗿", time:"09:00", name:"橘子洲 · 青年雕塑", nav:"橘子洲景区", addr:"岳麓区橘子洲头2号", desc:"预约 09:00–12:00 段最稳。环全洲观光车成人往返 40 元（学生半价 20 元），「龙骧橘子洲」小程序可购票。", warn:"江风大注意保暖；元旦 2 号线偶发限流，出门前看长沙地铁公告。", pos:P.jzzHead},
-    p4:  {day:1, n:4,  ico:"🍚", time:"12:00", name:"麓山南路 · 午餐", nav:"麓山南路美食街", addr:"岳麓区麓山南路（4号线湖南大学站）", desc:"2 号线至溁湾镇换 4 号线到「湖南大学站」。盖码饭、小吃出餐快，不耽误下午书院预约。", pos:P.lushan},
-    p5:  {day:1, n:5,  ico:"⛰️", time:"13:15", name:"岳麓书院 · 爱晚亭 · 岳麓山", nav:"岳麓书院", addr:"岳麓区麓山路273号（岳麓山南门）", desc:"南门先逛岳麓书院（40 元 / 学生 20 元）→ 书院后门直连爱晚亭 → 爬岳麓山。索道上 30 / 下 25 元，观光车 20 元。", warn:"冬季红线：岳麓书院 17:00 闭馆/停止入园，务必先书院后上山！", pos:P.academy},
-    p6:  {day:1, n:6,  ico:"🏨", time:"16:45", name:"朵亚酒店 · 入住", nav:"朵亚酒店(长沙五一广场店)", addr:"开福区黄兴中路188号乐和城英尚国际14楼", desc:"五一广场站步行约 5 分钟，休整充电、提前线上取晚饭号。", warn:"商住楼元旦高峰等电梯较慢，办入住可要求不临主街房型。", pos:P.hotel},
-    p7:  {day:1, n:7,  ico:"🌅", time:"17:50", name:"杜甫江阁 · 日落亮灯", nav:"杜甫江阁", addr:"天心区湘江中路二段108号", desc:"步行约 15 分钟到达。冬季约 18:30 亮灯，登楼 18 元，马路对面江边免费拍全景。", pos:P.dufu},
-    p8:  {day:1, n:8,  ico:"🌶️", time:"18:50", name:"坡子街 · 晚餐", nav:"坡子街", addr:"天心区坡子街民俗名食街", desc:"火宫殿或周边湘菜馆、臭豆腐、糖油粑粑。热门湘菜馆建议 17:30 先线上取号。", pos:P.hgd},
-    p9:  {day:1, n:9,  ico:"🏮", time:"20:00", name:"太平老街", nav:"太平老街", addr:"天心区太平街（三兴街往北进南口）", desc:"三兴街往北 200m 进太平街南口不折返。李公庙糖油粑粑、贾谊故居外景、茶颜悦色。", pos:P.tpsMid},
-    p10: {day:1, n:10, ico:"🏙️", time:"21:00", name:"IFS 七楼天台", nav:"长沙IFS国金中心", addr:"芙蓉区解放西路188号IFS 7F", desc:"出太平街北口步行 550m 拍 KAWS 雕塑和夜景，之后步行 450m 回酒店。", pos:P.ifs},
+    p1:  {day:1, n:1,  ico:"🚄", dir:"left",   time:"07:30", name:"长沙站 · 抵达", nav:"长沙站", addr:"芙蓉区车站中路406号", desc:"地铁 2 号线 4 站到五一广场（约 10–12 分钟 / 2 元）。背包重顺路放酒店前台，轻的话直奔橘子洲。", pos:P.csStation},
+    p2:  {day:1, n:2,  ico:"🍜", dir:"bottom", time:"08:05", name:"和记粉馆 · 早餐", nav:"和记粉馆(坡子街店)", addr:"天心区坡子街/解放西路", desc:"肉丝粉 12 元、酸辣粉 13 元。吃完往西走 300m 到「湘江中路站」坐 2 号线 1 站上橘子洲。", pos:P.heji},
+    p3:  {day:1, n:3,  ico:"🗿", dir:"right",  time:"09:00", name:"橘子洲 · 青年雕塑", nav:"橘子洲景区", addr:"岳麓区橘子洲头2号", desc:"预约 09:00–12:00 段最稳。环全洲观光车成人往返 40 元（学生半价 20 元），「龙骧橘子洲」小程序可购票。", warn:"江风大注意保暖；元旦 2 号线偶发限流，出门前看长沙地铁公告。", pos:P.jzzHead},
+    p4:  {day:1, n:4,  ico:"🍚", dir:"right",  time:"12:00", name:"麓山南路 · 午餐", nav:"麓山南路美食街", addr:"岳麓区麓山南路（4号线湖南大学站）", desc:"2 号线至溁湾镇换 4 号线到「湖南大学站」。盖码饭、小吃出餐快，不耽误下午书院预约。", pos:P.lushan},
+    p5:  {day:1, n:5,  ico:"⛰️", dir:"left",   time:"13:15", name:"岳麓书院 · 爱晚亭 · 岳麓山", nav:"岳麓书院", addr:"岳麓区麓山路273号（岳麓山南门）", desc:"南门先逛岳麓书院（40 元 / 学生 20 元）→ 书院后门直连爱晚亭 → 爬岳麓山。索道上 30 / 下 25 元，观光车 20 元。", warn:"冬季红线：岳麓书院 17:00 闭馆/停止入园，务必先书院后上山！", pos:P.academy},
+    p6:  {day:1, n:6,  ico:"🏨", dir:"right",  time:"16:45", name:"朵亚酒店 · 入住", nav:"朵亚酒店(长沙五一广场店)", addr:"开福区黄兴中路188号乐和城英尚国际14楼", desc:"五一广场站步行约 5 分钟，休整充电、提前线上取晚饭号。", warn:"商住楼元旦高峰等电梯较慢，办入住可要求不临主街房型。", pos:P.hotel},
+    p7:  {day:1, n:7,  ico:"🌅", dir:"left",   time:"17:50", name:"杜甫江阁 · 日落亮灯", nav:"杜甫江阁", addr:"天心区湘江中路二段108号", desc:"步行约 15 分钟到达。冬季约 18:30 亮灯，登楼 18 元，马路对面江边免费拍全景。", pos:P.dufu},
+    p8:  {day:1, n:8,  ico:"🌶️", dir:"right",  time:"18:50", name:"坡子街 · 晚餐", nav:"坡子街", addr:"天心区坡子街民俗名食街", desc:"火宫殿或周边湘菜馆、臭豆腐、糖油粑粑。热门湘菜馆建议 17:30 先线上取号。", pos:P.hgd},
+    p9:  {day:1, n:9,  ico:"🏮", dir:"left",   time:"20:00", name:"太平老街", nav:"太平老街", addr:"天心区太平街（三兴街往北进南口）", desc:"三兴街往北 200m 进太平街南口不折返。李公庙糖油粑粑、贾谊故居外景、茶颜悦色。", pos:P.tpsMid},
+    p10: {day:1, n:10, ico:"🏙️", dir:"right",  time:"21:00", name:"IFS 七楼天台", nav:"长沙IFS国金中心", addr:"芙蓉区解放西路188号IFS 7F", desc:"出太平街北口步行 550m 拍 KAWS 雕塑和夜景，之后步行 450m 回酒店。", pos:P.ifs},
 
-    q1:  {day:2, n:1, ico:"🥟", time:"07:50", name:"退房 + 双燕楼馄饨", nav:"双燕楼(太平街店)", addr:"天心区五一大道/太平街口", desc:"退房（随身背包轻装背着，或寄前台傍晚吃晚饭顺路取）。鲜肉馄饨 15 元。", pos:P.syl},
-    q2:  {day:2, n:2, ico:"🏛️", time:"09:00", name:"湖南博物院", nav:"湖南博物院", addr:"开福区东风路50号（6号线烈士公园南1A口）", desc:"4 人打车 15 分钟直达最省力。9 点开门进马王堆基本陈列，馆内有免费自助存包柜。", warn:"16:00 停入；禁带自拍杆/三脚架；必须带身份证原件。", pos:P.museum},
-    q3:  {day:2, n:3, ico:"🍲", time:"12:15", name:"南门口 · 午餐", nav:"南门口", addr:"天心区黄兴南路南门口", desc:"6 号线转 1 号线至南门口站。五娭毑臭豆腐 + 公交新村粉店或周边湘菜。", pos:P.wuaijie},
-    q4:  {day:2, n:4, ico:"🏯", time:"13:15", name:"天心阁古城墙", nav:"天心阁", addr:"天心区天心路3号", desc:"门票约 30 元（学生半价），白天正常开放不受夜场暂停影响。", pos:P.txg},
-    q5:  {day:2, n:5, ico:"📜", time:"14:30", name:"第一师范（城南书院）", nav:"毛泽东与第一师范纪念馆", addr:"天心区书院路356号（城南书院校区）", desc:"免费实名预约，民国校舍极出片。", warn:"16:30 停入 / 17:00 闭馆；切勿导错到梅溪湖东方红校区！", pos:P.first},
-    q6:  {day:2, n:6, ico:"☕", time:"17:30", name:"潮宗街 & 晚餐", nav:"潮宗街历史文化街区", addr:"开福区潮宗街（朵亚酒店马路对面）", desc:"就在酒店马路对面！早上存了包此时顺路取回。吃剁椒鱼头/湘菜，慢逛咖啡老街。", pos:P.chaozong},
-    q7:  {day:2, n:7, ico:"⛴️", time:"19:30", name:"湘江夜游船（可选）", nav:"湘江游轮橘子洲码头", addr:"湘江中路/橘子洲游船码头", desc:"约 100 元/人。务必选 19:00–20:30 早班次，船上看湘江两岸灯光秀与杜甫江阁。", warn:"江风大注意保暖，算好下船后赶地铁末班车时间。", pos:P.xjRdStn},
-    q8:  {day:2, n:8, ico:"🚄", time:"22:30", name:"长沙站 · 进站候车", nav:"长沙站", addr:"芙蓉区车站中路406号", desc:"2 号线直达长沙站（约 12 分钟）。1 月 3 日 00:50 发车（核对 12306 实际时间，长沙站 ≠ 长沙南站）。", warn:"长沙地铁常规末班车约 23:00，建议 22:30 前进站！", pos:P.csStation}
+    q1:  {day:2, n:1, ico:"🥟", dir:"left",   time:"07:50", name:"退房 + 双燕楼馄饨", nav:"双燕楼(太平街店)", addr:"天心区五一大道/太平街口", desc:"退房（随身背包轻装背着，或寄前台傍晚吃晚饭顺路取）。鲜肉馄饨 15 元。", pos:P.syl},
+    q2:  {day:2, n:2, ico:"🏛️", dir:"top",    time:"09:00", name:"湖南博物院", nav:"湖南博物院", addr:"开福区东风路50号（6号线烈士公园南1A口）", desc:"4 人打车 15 分钟直达最省力。9 点开门进马王堆基本陈列，馆内有免费自助存包柜。", warn:"16:00 停入；禁带自拍杆/三脚架；必须带身份证原件。", pos:P.museum},
+    q3:  {day:2, n:3, ico:"🍲", dir:"left",   time:"12:15", name:"南门口 · 午餐", nav:"南门口", addr:"天心区黄兴南路南门口", desc:"6 号线转 1 号线至南门口站。五娭毑臭豆腐 + 公交新村粉店或周边湘菜。", pos:P.wuaijie},
+    q4:  {day:2, n:4, ico:"🏯", dir:"right",  time:"13:15", name:"天心阁古城墙", nav:"天心阁", addr:"天心区天心路3号", desc:"门票约 30 元（学生半价），白天正常开放不受夜场暂停影响。", pos:P.txg},
+    q5:  {day:2, n:5, ico:"📜", dir:"bottom", time:"14:30", name:"第一师范（城南书院）", nav:"毛泽东与第一师范纪念馆", addr:"天心区书院路356号（城南书院校区）", desc:"免费实名预约，民国校舍极出片。", warn:"16:30 停入 / 17:00 闭馆；切勿导错到梅溪湖东方红校区！", pos:P.first},
+    q6:  {day:2, n:6, ico:"☕", dir:"left",   time:"17:30", name:"潮宗街 & 晚餐", nav:"潮宗街历史文化街区", addr:"开福区潮宗街（朵亚酒店马路对面）", desc:"就在酒店马路对面！早上存了包此时顺路取回。吃剁椒鱼头/湘菜，慢逛咖啡老街。", pos:P.chaozong},
+    q7:  {day:2, n:7, ico:"⛴️", dir:"left",   time:"19:30", name:"湘江夜游船（可选）", nav:"湘江游轮橘子洲码头", addr:"湘江中路/橘子洲游船码头", desc:"约 100 元/人。务必选 19:00–20:30 早班次，船上看湘江两岸灯光秀与杜甫江阁。", warn:"江风大注意保暖，算好下船后赶地铁末班车时间。", pos:P.xjRdStn},
+    q8:  {day:2, n:8, ico:"🚄", dir:"left",   time:"22:30", name:"长沙站 · 进站候车", nav:"长沙站", addr:"芙蓉区车站中路406号", desc:"2 号线直达长沙站（约 12 分钟）。1 月 3 日 00:50 发车（核对 12306 实际时间，长沙站 ≠ 长沙南站）。", warn:"长沙地铁常规末班车约 23:00，建议 22:30 前进站！", pos:P.csStation}
   };
 
   var SEGMENTS = [
@@ -504,7 +557,7 @@
   var TIMELINE = [
     {day:1, start:"2027-01-01 07:30", end:"2027-01-01 08:00", time:"07:30", type:"poi",  ref:"p1", title:"长沙站 · 抵达", chips:[["2号线 4站·12分",""],["包重顺路放酒店",""]]},
     {day:1, start:"2027-01-01 08:00", end:"2027-01-01 08:40", time:"08:05", type:"poi",  ref:"p2", title:"和记粉馆 · 早餐", chips:[["¥12–13",""],["坡子街",""]]},
-    {day:1, start:"2027-01-01 08:40", end:"2027-01-01 09:00", time:"08:40", type:"move", seg:"d1c", ico:"🚇", title:"湘江中路站 → 橘子洲（1 站）", desc:"吃完粉西走 300m 上 2 号线，免绕回五一广场"},
+    {day:1, start:"2027-01-01 08:40", end:"2027-01-01 09:00", time:"08:40", type:"move", seg:"d1c", ico:"🚇", title:"湘江中路站 → 橘子洲 · 1 站", desc:"吃完粉西走 300m 上 2 号线，免绕回五一广场"},
     {day:1, start:"2027-01-01 09:00", end:"2027-01-01 11:30", time:"09:00", type:"poi",  ref:"p3", title:"橘子洲 · 青年雕塑", chips:[["约 9–12 点","gold"],["观光车 ¥40/学生¥20",""]]},
     {day:1, start:"2027-01-01 11:30", end:"2027-01-01 12:00", time:"11:30", type:"move", seg:"d1e", ico:"🚇", title:"2 号线转 4 号线 → 湖南大学站", desc:"溁湾镇换乘 1 站直达岳麓山南门片区"},
     {day:1, start:"2027-01-01 12:00", end:"2027-01-01 13:15", time:"12:00", type:"poi",  ref:"p4", title:"麓山南路 · 午餐", chips:[["学生街快餐",""],["出餐快",""]]},
@@ -516,14 +569,14 @@
     {day:1, start:"2027-01-01 20:55", end:"2027-01-01 22:00", time:"21:00", type:"poi",  ref:"p10",title:"IFS 七楼天台 → 回酒店", chips:[["KAWS 夜景",""],["步行 450m 回店",""]]},
 
     {day:2, start:"2027-01-02 07:50", end:"2027-01-02 08:30", time:"07:50", type:"poi",  ref:"q1", title:"退房 + 双燕楼馄饨", chips:[["¥15",""],["轻装背包",""]]},
-    {day:2, start:"2027-01-02 08:30", end:"2027-01-02 09:00", time:"08:30", type:"move", seg:"d2c", ico:"🚕", title:"4 人打车 → 湖南博物院（15 分）", desc:"比 1 号线转 6 号线更省力"},
+    {day:2, start:"2027-01-02 08:30", end:"2027-01-02 09:00", time:"08:30", type:"move", seg:"d2c", ico:"🚕", title:"4 人打车 → 湖南博物院 · 15 分", desc:"比 1 号线转 6 号线更省力"},
     {day:2, start:"2027-01-02 09:00", end:"2027-01-02 12:00", time:"09:00", type:"poi",  ref:"q2", title:"湖南博物院", chips:[["带身份证原件","warn"],["免费存包柜",""]]},
     {day:2, start:"2027-01-02 12:00", end:"2027-01-02 13:10", time:"12:15", type:"poi",  ref:"q3", title:"南门口 · 午餐", chips:[["6转1号线",""],["臭豆腐·粉店",""]]},
     {day:2, start:"2027-01-02 13:10", end:"2027-01-02 14:25", time:"13:15", type:"poi",  ref:"q4", title:"天心阁古城墙", chips:[["¥30/学生半价",""],["白天开放",""]]},
     {day:2, start:"2027-01-02 14:25", end:"2027-01-02 16:30", time:"14:30", type:"poi",  ref:"q5", title:"第一师范（城南书院）", chips:[["16:30 停入","warn"],["书院路356号",""]]},
     {day:2, start:"2027-01-02 16:30", end:"2027-01-02 19:20", time:"17:30", type:"poi",  ref:"q6", title:"潮宗街 & 晚餐", chips:[["酒店对面",""],["顺路取包",""],["剁椒鱼头",""]]},
     {day:2, start:"2027-01-02 19:20", end:"2027-01-02 21:30", time:"19:30", type:"poi",  ref:"q7", title:"湘江夜游船（可选）", chips:[["¥100·选早班","gold"],["防江风",""]]},
-    {day:2, start:"2027-01-02 21:30", end:"2027-01-02 22:30", time:"22:15", type:"move", seg:"d2m", ico:"🚇", title:"2 号线 → 长沙站（12 分）", desc:"常规末班约 23:00，建议 22:30 前进站"},
+    {day:2, start:"2027-01-02 21:30", end:"2027-01-02 22:30", time:"22:15", type:"move", seg:"d2m", ico:"🚇", title:"2 号线 → 长沙站 · 12 分", desc:"常规末班约 23:00，建议 22:30 前进站"},
     {day:2, start:"2027-01-02 22:30", end:"2027-01-03 00:50", time:"22:30", type:"poi",  ref:"q8", title:"长沙站 · 候车离站", chips:[["1/3 00:50发","warn"],["≠长沙南站",""]]}
   ];
 
@@ -547,9 +600,6 @@
     {id:"pk_med", text:"💊 肠胃药 / 消食片"}
   ];
 
-  /* =========================================================
-     2. 工具函数
-     ========================================================= */
   var STORAGE_KEY = "cs_ny2027_checks_v1";
   var checks = {};
   try{ checks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }catch(e){ checks = {}; }
@@ -588,7 +638,8 @@
     return m + "分";
   }
 
-  var state = { tab:"1", activePoi:null, activeSeg:null, simOn:false, simMin:90, satMode:false };
+  // mapMode: 0=柔化街道(默认), 1=原色街道, 2=卫星实景
+  var state = { tab:"1", activePoi:null, activeSeg:null, simOn:false, simMin:90, mapMode:0 };
   (function(){
     var n = Date.now();
     if(n >= parseBJ("2027-01-02 00:00") && n <= parseBJ("2027-01-03 03:00")) state.tab = "2";
@@ -603,7 +654,7 @@
   function isNightSleep(now){ return now >= parseBJ("2027-01-01 22:00") && now < parseBJ("2027-01-02 07:50"); }
 
   /* =========================================================
-     3. Leaflet + 高德高清真实街道底图（GCJ-02 零偏移）
+     Leaflet + 高德底图（柔化 / 原色 / 卫星三态切换）
      ========================================================= */
   var VIEWS = {
     "1":   { center:[28.1895, 112.9685], zoom:14, h1:"Day 1 · 1月1日" },
@@ -621,12 +672,9 @@
     attributionControl: false
   });
 
-  // 高德高清街道图（scale=2 Retina 高清，免 Key，微信直连极快）
   var amapRoad = L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=2&style=8&x={x}&y={y}&z={z}", {
-    subdomains: ["1","2","3","4"],
-    maxZoom: 18
+    subdomains: ["1","2","3","4"], maxZoom: 18
   });
-  // 高德卫星图 + 路网注记
   var amapSat = L.layerGroup([
     L.tileLayer("https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}", { subdomains:["1","2","3","4"], maxZoom:18 }),
     L.tileLayer("https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}", { subdomains:["1","2","3","4"], maxZoom:18 })
@@ -635,13 +683,13 @@
 
   var routeLayer  = L.layerGroup().addTo(lmap);
   var markerLayer = L.layerGroup().addTo(lmap);
-
-  var cardEl = document.getElementById("card");
-  var scrollArea = document.getElementById("scrollArea");
+  var mapWrapEl   = document.getElementById("mapWrap");
+  var cardEl      = document.getElementById("card");
+  var scrollArea  = document.getElementById("scrollArea");
 
   function fitTabView(){
     var v = VIEWS[state.tab] || VIEWS["all"];
-    lmap.setView(v.center, v.zoom, { animate:true });
+    lmap.flyTo(v.center, v.zoom, { duration: 0.55 });
   }
 
   function renderMap(){
@@ -652,17 +700,17 @@
     var zoom = lmap.getZoom();
     var showPills = (zoom >= 15 && state.tab !== "all");
 
-    // 1) 渲染路线
+    // 1) 渲染路线 + 流动方向光轨
     for(var i = 0; i < SEGMENTS.length; i++){
       var s = SEGMENTS[i];
       if(showDay && s.day !== showDay) continue;
       var col = dayColor(s.day), isHl = state.activeSeg === s.id;
       var stroke = isHl ? "#F2B33D" : (s.mode === "taxi" ? "#5C6E7D" : col);
-      var weight = isHl ? 8 : (s.mode === "subway" ? 5 : 3.2);
+      var weight = isHl ? 8 : (s.mode === "subway" ? 5.5 : 3.4);
       var dash = s.mode === "walk" ? "2, 7" : (s.mode === "taxi" ? "8, 7" : null);
 
       if(s.mode === "subway"){
-        L.polyline(s.paths, { color:"#ffffff", weight:weight+3.5, opacity:0.85, lineCap:"round", lineJoin:"round", interactive:false }).addTo(routeLayer);
+        L.polyline(s.paths, { color:"#ffffff", weight:weight+3.5, opacity:0.88, lineCap:"round", lineJoin:"round", interactive:false }).addTo(routeLayer);
       }
       (function(seg){
         var line = L.polyline(seg.paths, {
@@ -680,12 +728,20 @@
           }
         });
       })(s);
+
+      // 沿前进方向流动的细光纹（地铁与打车路线尤为清晰）
+      if(s.mode === "subway" || isHl){
+        L.polyline(s.paths, {
+          color: "#FFFFFF", weight: isHl ? 2.6 : 2, opacity: isHl ? 0.9 : 0.65,
+          dashArray: "4, 24", lineCap:"round", className:"route-flow", interactive:false
+        }).addTo(routeLayer);
+      }
     }
 
     var now = nowMs(), curItem = findCurrentTimelineItem();
     var curPoiId = curItem && curItem.type === "poi" ? curItem.ref : (isNightSleep(now) ? "p6" : null);
 
-    // 2) 渲染景点 POI（酒店 p6 单独以红五角星置顶）
+    // 2) 渲染景点 POI（四方向错开防重叠）
     for(var k in POIS){
       if(!Object.prototype.hasOwnProperty.call(POIS, k)) continue;
       if(k === "p6") continue;
@@ -695,8 +751,9 @@
       var pcol = dayColor(p.day);
       var showPill = showPills || active || isNow;
       var pillText = isNow ? ("NOW · " + p.name.split(" · ")[0]) : (active ? p.name.split(" · ")[0] : p.time);
+      var dir = p.dir || "right";
 
-      var html = '<div class="cs-pin d'+p.day+(active?' active':'')+(isNow?' now':'')+'" style="--pcol:'+pcol+'">' +
+      var html = '<div class="cs-pin d'+p.day+' dir-'+dir+(active?' active':'')+(isNow?' now':'')+'" style="--pcol:'+pcol+'">' +
         '<div class="cs-dot" style="background:'+pcol+'">'+p.n+'</div>' +
         (showPill ? '<span class="cs-pill">'+pillText+'</span>' : '') +
       '</div>';
@@ -704,36 +761,39 @@
       (function(id, poi, isAct, isN){
         var icon = L.divIcon({ className:"", html:html, iconSize:[24,24], iconAnchor:[12,12] });
         var mk = L.marker(poi.pos, { icon:icon, zIndexOffset: isAct ? 900 : (isN ? 800 : 100) }).addTo(markerLayer);
-        mk.on("click", function(ev){
-          L.DomEvent.stopPropagation(ev);
-          selectPoi(id, true);
-        });
+        mk.on("click", function(ev){ L.DomEvent.stopPropagation(ev); selectPoi(id, true); });
       })(k, p, active, isNow);
     }
 
-    // 3) 朵亚酒店：常驻置顶红色五角星标志
+    // 3) 朵亚酒店：常驻置顶红五角星（缩放很小时收起文字防遮挡，放大或选中展开）
     var hAct = state.activePoi === "p6", hNow = curPoiId === "p6";
+    var showHotelTag = (zoom >= 14) || hAct || hNow;
     var starSvg = '<svg width="28" height="28" viewBox="-16 -16 32 32">' +
       '<polygon points="0,-14 3.6,-4.5 13.8,-4.2 5.7,1.8 8.5,11.6 0,5.8 -8.5,11.6 -5.7,1.8 -13.8,-4.2 -3.6,-4.5" fill="#E52D27" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>' +
     '</svg>';
     var hotelHtml = '<div class="hotel-pin">' +
       '<div class="hotel-star-wrap">'+starSvg+'</div>' +
-      '<span class="hotel-tag">'+(hNow ? 'NOW · 朵亚酒店' : '朵亚酒店')+'</span>' +
+      (showHotelTag ? '<span class="hotel-tag">'+(hNow ? 'NOW · 朵亚酒店' : '朵亚酒店')+'</span>' : '') +
     '</div>';
     var hIcon = L.divIcon({ className:"", html:hotelHtml, iconSize:[32,32], iconAnchor:[16,16] });
     var hMk = L.marker(P.hotel, { icon:hIcon, zIndexOffset: hAct ? 1100 : 950 }).addTo(markerLayer);
-    hMk.on("click", function(ev){
-      L.DomEvent.stopPropagation(ev);
-      selectPoi("p6", true);
-    });
+    hMk.on("click", function(ev){ L.DomEvent.stopPropagation(ev); selectPoi("p6", true); });
+  }
+
+  function getTourPois(){
+    var out = [];
+    for(var i = 0; i < currentList.length; i++){
+      if(currentList[i].type === "poi") out.push(currentList[i].ref);
+    }
+    return out;
   }
 
   function selectPoi(id, fly){
     var p = POIS[id]; if(!p) return;
     state.activePoi = id; state.activeSeg = null;
     if(fly){
-      var z = Math.max(lmap.getZoom(), 16);
-      lmap.setView(p.pos, z, { animate:true });
+      var z = Math.max(lmap.getZoom(), 15.5);
+      lmap.flyTo(p.pos, z, { duration: 0.6 });
     }
     showPoiCard(id);
     highlightList(id, null);
@@ -744,15 +804,29 @@
   lmap.on("zoomend", function(){ renderMap(); });
 
   /* =========================================================
-     4. 详情卡片 + 列表渲染
+     升级 #2：详情卡片 + 「‹ 上一站 / 下一站 ›」飞跃导览
      ========================================================= */
   function showPoiCard(id){
     var p = POIS[id]; if(!p) return;
     cardEl.style.setProperty("--mc", id === "p6" ? "#C9221D" : dayColor(p.day));
     var amap = "https://uri.amap.com/marker?position="+p.pos[1]+","+p.pos[0]+"&name="+encodeURIComponent(p.nav||p.name)+"&coordinate=gaode&callnative=1";
     var bmap = "https://api.map.baidu.com/marker?location="+p.pos[0]+","+p.pos[1]+"&title="+encodeURIComponent(p.nav||p.name)+"&content="+encodeURIComponent(p.addr||p.desc)+"&output=html&coord_type=gcj02";
+
+    var tour = getTourPois();
+    var posIdx = tour.indexOf(id);
+    var prevId = posIdx > 0 ? tour[posIdx - 1] : null;
+    var nextId = (posIdx >= 0 && posIdx < tour.length - 1) ? tour[posIdx + 1] : null;
+    var stepPill = posIdx >= 0 ? '<span class="c-step">'+(posIdx+1)+' / '+tour.length+'</span>' : '';
+
+    var tourHtml = (posIdx >= 0) ? (
+      '<div class="c-tour">' +
+        '<button class="tour-btn" id="tourPrev"'+(prevId ? '' : ' disabled')+'>‹ '+(prevId ? POIS[prevId].name.split(" · ")[0] : '已是首站')+'</button>' +
+        '<button class="tour-btn" id="tourNext"'+(nextId ? '' : ' disabled')+'>'+(nextId ? POIS[nextId].name.split(" · ")[0] : '已是末站')+' ›</button>' +
+      '</div>'
+    ) : '';
+
     cardEl.innerHTML =
-      '<div class="c-top"><span class="c-time">'+(id==="p6" ? "★ 住宿 · " : "DAY "+p.day+" · ")+p.time+'</span><button class="c-close" id="closeCard">×</button></div>' +
+      '<div class="c-top"><span class="c-time">'+(id==="p6" ? "★ 住宿 · " : "DAY "+p.day+" · ")+p.time+'</span>'+stepPill+'<button class="c-close" id="closeCard">×</button></div>' +
       '<div class="c-name">'+p.ico+' '+p.name+'</div>' +
       (p.addr ? '<div class="c-addr">📍 '+p.addr+'</div>' : '') +
       '<div class="c-desc">'+p.desc+'</div>' +
@@ -761,7 +835,8 @@
         '<button class="nav-btn primary" id="copyAddrBtn">复制地址</button>' +
         '<a class="nav-btn" href="'+amap+'" target="_blank" rel="noopener">高德</a>' +
         '<a class="nav-btn" href="'+bmap+'" target="_blank" rel="noopener">百度</a>' +
-      '</div>';
+      '</div>' + tourHtml;
+
     cardEl.classList.add("show");
     document.getElementById("closeCard").onclick = hideCard;
     document.getElementById("copyAddrBtn").onclick = function(){
@@ -770,7 +845,10 @@
       btn.textContent = "已复制 ✓"; btn.classList.add("copied");
       setTimeout(function(){ btn.textContent = "复制地址"; btn.classList.remove("copied"); }, 1500);
     };
+    if(prevId) document.getElementById("tourPrev").onclick = function(){ selectPoi(prevId, true); };
+    if(nextId) document.getElementById("tourNext").onclick = function(){ selectPoi(nextId, true); };
   }
+
   function showMoveCard(t){
     cardEl.style.setProperty("--mc", dayColor(t.day));
     cardEl.innerHTML =
@@ -808,6 +886,9 @@
     scrollArea.innerHTML = html;
   }
 
+  /* =========================================================
+     升级 #3：竖向轨道连线 + 居中交通胶囊时间轴
+     ========================================================= */
   function renderTimelineTab(){
     var now = nowMs();
     var list = TIMELINE.filter(function(t){ return state.tab === "all" || t.day === Number(state.tab); });
@@ -821,7 +902,10 @@
       var t = list[i], sMs = parseBJ(t.start), eMs = parseBJ(t.end), isPoi = t.type === "poi";
       var p = isPoi ? POIS[t.ref] : null;
 
-      if(state.tab === "all" && t.day === 2 && (i === 0 || list[i-1].day === 1)){
+      var isFirstOfDay = (i === 0 || list[i-1].day !== t.day);
+      var isLastOfDay  = (i === list.length - 1 || list[i+1].day !== t.day);
+
+      if(state.tab === "all" && t.day === 2 && isFirstOfDay){
         if(isNightSleep(now) && !insertedNow){
           html += '<div class="now-line" id="nowAnchor"><span class="dot-now"></span>NOW · '+fmtBJ(now)+' 朵亚酒店休息中</div>';
           insertedNow = true;
@@ -835,27 +919,39 @@
         insertedNow = true;
       }
 
-      var cls = "stop " + (isPoi ? "poi" : "move") + " d" + t.day;
+      var cls = "tl-row " + (isPoi ? "poi" : "move") + " d" + t.day;
+      if(isFirstOfDay) cls += " is-first";
+      if(isLastOfDay)  cls += " is-last";
+      if(isPoi && t.ref === "p6") cls += " hotel-row";
       if(isPast) cls += " past";
       if(isCur)  cls += " current";
-      if(isPoi && state.activePoi === t.ref) cls += " active";
+      if((isPoi && state.activePoi === t.ref) || (!isPoi && state.activeSeg === t.seg)) cls += " active";
 
-      var chipsHtml = "";
-      if(isCur) chipsHtml += '<span class="chip now">NOW</span>';
-      if(t.chips){
-        for(var c = 0; c < t.chips.length; c++){
-          chipsHtml += '<span class="chip '+(t.chips[c][1]||"")+'">'+t.chips[c][0]+'</span>';
+      var rightHtml = "";
+      if(isPoi){
+        var chipsHtml = "";
+        if(isCur) chipsHtml += '<span class="chip now">NOW</span>';
+        if(t.chips){
+          for(var c = 0; c < t.chips.length; c++){
+            chipsHtml += '<span class="chip '+(t.chips[c][1]||"")+'">'+t.chips[c][0]+'</span>';
+          }
         }
+        rightHtml = '<div class="poi-card">' +
+          '<span class="st-ico">'+(t.ref === "p6" ? "★" : p.ico)+'<em class="st-num">'+p.n+'</em></span>' +
+          '<div class="st-body">' +
+            '<div class="st-title">'+t.title+'</div>' +
+            (chipsHtml ? '<div class="chips">'+chipsHtml+'</div>' : '') +
+          '</div>' +
+          '<span class="st-arrow">›</span>' +
+        '</div>';
+      } else {
+        rightHtml = '<div><div class="move-pill"><span>'+(t.ico||"🚇")+' '+t.title+'</span></div></div>';
       }
 
       html += '<div class="'+cls+'" data-idx="'+i+'"'+(isPoi ? ' data-ref="'+t.ref+'"' : '')+'>' +
-        '<span class="st-time">'+t.time+'</span>' +
-        '<span class="st-ico">'+(isPoi ? p.ico + '<em class="st-num">'+p.n+'</em>' : (t.ico||"🚇"))+'</span>' +
-        '<div class="st-body">' +
-          '<div class="st-title">'+t.title+'</div>' +
-          (chipsHtml ? '<div class="chips">'+chipsHtml+'</div>' : '') +
-        '</div>' +
-        (isPoi ? '<span class="st-arrow">›</span>' : '') +
+        '<span class="tl-time">'+t.time+'</span>' +
+        '<span class="tl-rail"><i class="tl-node"></i></span>' +
+        rightHtml +
       '</div>';
     }
     if(isNightSleep(now) && !insertedNow && (state.tab === "1" || state.tab === "2")){
@@ -865,7 +961,7 @@
   }
 
   function highlightList(refId, idx){
-    var nodes = scrollArea.querySelectorAll(".stop");
+    var nodes = scrollArea.querySelectorAll(".tl-row");
     for(var i = 0; i < nodes.length; i++){
       var n = nodes[i];
       var on = (refId && n.getAttribute("data-ref") === refId) || (idx !== null && Number(n.getAttribute("data-idx")) === idx);
@@ -875,7 +971,7 @@
   }
 
   /* =========================================================
-     5. 实时时间尺度 + 进度条
+     实时时间尺度 + 进度条
      ========================================================= */
   function updateLiveBar(){
     var now = nowMs();
@@ -883,30 +979,18 @@
     pill.classList.toggle("sim", state.simOn);
     document.getElementById("clockTxt").textContent = (state.simOn ? "模拟 " : "") + fmtBJ(now);
 
-    var preStart  = parseBJ("2026-12-27 00:00");
-    var tripStart = parseBJ("2027-01-01 07:30");
-    var tripEnd   = parseBJ("2027-01-03 00:50");
-    var badgeEl = document.getElementById("liveBadge");
-    var cdEl    = document.getElementById("liveCd");
-    var subEl   = document.getElementById("liveSub");
-    var fillEl  = document.getElementById("progFill");
+    var preStart = parseBJ("2026-12-27 00:00"), tripStart = parseBJ("2027-01-01 07:30"), tripEnd = parseBJ("2027-01-03 00:50");
+    var badgeEl = document.getElementById("liveBadge"), cdEl = document.getElementById("liveCd"), subEl = document.getElementById("liveSub"), fillEl = document.getElementById("progFill");
 
     if(now < tripStart){
-      var pct = Math.max(4, Math.min(40, ((now - preStart) / (tripStart - preStart)) * 40));
-      fillEl.style.width = pct.toFixed(1) + "%";
+      fillEl.style.width = Math.max(4, Math.min(40, ((now - preStart) / (tripStart - preStart)) * 40)).toFixed(1) + "%";
       var nextBk = null;
       for(var i = 0; i < BOOKINGS.length; i++) if(!checks[BOOKINGS[i].id] && parseBJ(BOOKINGS[i].target) > now){ nextBk = BOOKINGS[i]; break; }
       badgeEl.textContent = "⏳ 距出发 " + fmtDuration(tripStart - now);
-      if(nextBk){
-        subEl.textContent = "下步：" + nextBk.label + " " + nextBk.title;
-        cdEl.textContent  = "剩 " + fmtDuration(parseBJ(nextBk.target) - now);
-      } else {
-        subEl.textContent = "所有抢票卡点已就绪 ✓";
-        cdEl.textContent  = "1/1 出发";
-      }
+      if(nextBk){ subEl.textContent = "下步：" + nextBk.label + " " + nextBk.title; cdEl.textContent = "剩 " + fmtDuration(parseBJ(nextBk.target) - now); }
+      else { subEl.textContent = "所有抢票卡点已就绪 ✓"; cdEl.textContent = "1/1 出发"; }
     } else if(now <= tripEnd){
-      var tpct = 40 + Math.max(0, Math.min(60, ((now - tripStart) / (tripEnd - tripStart)) * 60));
-      fillEl.style.width = tpct.toFixed(1) + "%";
+      fillEl.style.width = (40 + Math.max(0, Math.min(60, ((now - tripStart) / (tripEnd - tripStart)) * 60))).toFixed(1) + "%";
       if(isNightSleep(now)){
         badgeEl.textContent = "🌙 朵亚酒店休息中";
         subEl.textContent   = "明早 07:50 退房吃双燕楼馄饨";
@@ -919,10 +1003,7 @@
         cdEl.textContent    = nextItem ? ("剩 " + fmtDuration(parseBJ(nextItem.start) - now)) : "准备检票";
       }
     } else {
-      fillEl.style.width  = "100%";
-      badgeEl.textContent = "✨ 长沙 48h 圆满结束";
-      subEl.textContent   = "点「模拟」可回顾任意时刻路线";
-      cdEl.textContent    = "DONE";
+      fillEl.style.width = "100%"; badgeEl.textContent = "✨ 长沙 48h 圆满结束"; subEl.textContent = "点「模拟」可回顾任意时刻路线"; cdEl.textContent = "DONE";
     }
   }
 
@@ -969,7 +1050,7 @@
   }
 
   /* =========================================================
-     6. 交互事件
+     交互事件
      ========================================================= */
   document.getElementById("tabs").addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b) return;
@@ -984,21 +1065,33 @@
   document.getElementById("zoomOut").onclick = function(){ lmap.zoomOut(); };
   document.getElementById("resetBtn").onclick = function(){ hideCard(); fitTabView(); };
 
+  // 三态底图切换：柔化街道 -> 原色街道 -> 卫星实景
   var layerBtn = document.getElementById("layerBtn");
   layerBtn.onclick = function(){
-    state.satMode = !state.satMode;
-    if(state.satMode){
-      lmap.removeLayer(amapRoad); amapSat.addTo(lmap); layerBtn.textContent = "街道";
+    state.mapMode = (state.mapMode + 1) % 3;
+    if(state.mapMode === 0){
+      lmap.removeLayer(amapSat); amapRoad.addTo(lmap);
+      mapWrapEl.classList.add("soft-tiles");
+      layerBtn.textContent = "柔化";
+      showToast("已切换：柔化杂志街道图");
+    } else if(state.mapMode === 1){
+      lmap.removeLayer(amapSat); amapRoad.addTo(lmap);
+      mapWrapEl.classList.remove("soft-tiles");
+      layerBtn.textContent = "原色";
+      showToast("已切换：高德原色街道图");
     } else {
-      lmap.removeLayer(amapSat); amapRoad.addTo(lmap); layerBtn.textContent = "卫星";
+      lmap.removeLayer(amapRoad); amapSat.addTo(lmap);
+      mapWrapEl.classList.remove("soft-tiles");
+      layerBtn.textContent = "卫星";
+      showToast("已切换：高清卫星实景图");
     }
   };
 
   scrollArea.addEventListener("click", function(e){
     var chk = e.target.closest("input[data-chk]");
     if(chk){ checks[chk.getAttribute("data-chk")] = chk.checked; saveChecks(); renderAll(); return; }
-    var st = e.target.closest(".stop"); if(!st) return;
-    var idx = Number(st.getAttribute("data-idx")), t = currentList[idx]; if(!t) return;
+    var row = e.target.closest(".tl-row"); if(!row) return;
+    var idx = Number(row.getAttribute("data-idx")), t = currentList[idx]; if(!t) return;
     if(t.type === "poi"){
       selectPoi(t.ref, true);
     } else {
@@ -1007,7 +1100,7 @@
       for(var i = 0; i < SEGMENTS.length; i++){
         if(SEGMENTS[i].id === t.seg){
           var pts = SEGMENTS[i].paths;
-          lmap.setView(pts[Math.floor(pts.length/2)], Math.max(lmap.getZoom(), 15), { animate:true });
+          lmap.flyTo(pts[Math.floor(pts.length/2)], Math.max(lmap.getZoom(), 15), { duration: 0.55 });
           break;
         }
       }
@@ -1032,16 +1125,12 @@
   simToggle.onclick = function(){ state.simOn = !state.simOn; if(state.simOn && state.tab === "pre") state.tab = "1"; syncSimUI(); };
   simRange.oninput = function(){ state.simMin = Number(simRange.value); syncSimUI(); };
 
-  // 移动端中间拖拽调节条（实时调用 lmap.invalidateSize 保持地图无灰边）
+  // 移动端中间拖拽调节条
   (function(){
     var sp = document.getElementById("splitter"), root = document.getElementById("appRoot");
     if(!sp) return;
     var mapPct = 45, active = false, dragged = false, startY = 0;
-    function applyPct(p){
-      mapPct = p;
-      root.style.setProperty("--map-h", p.toFixed(1) + "dvh");
-      lmap.invalidateSize({ animate:false });
-    }
+    function applyPct(p){ mapPct = p; root.style.setProperty("--map-h", p.toFixed(1) + "dvh"); lmap.invalidateSize({ animate:false }); }
     function start(y){ active = true; dragged = false; startY = y; sp.classList.add("active"); root.classList.add("dragging-split"); }
     function move(y){
       if(!active) return;
