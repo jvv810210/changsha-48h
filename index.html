@@ -315,6 +315,34 @@
     box-shadow:0 4px 12px rgba(15,25,35,.14);min-width:36px;text-align:center;
   }
   .mbtn:active{transform:scale(.94);}
+  .mbtn.loc-on{background:#1A73E8;color:#fff;border-color:#1A73E8;}
+  .mbtn.loc-busy{background:#E8F1FD;color:#1A73E8;border-color:#9AC2F7;animation:pulse 1.2s infinite;}
+
+  .hud-left{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:74%;}
+  .gps-chip{
+    display:none;align-items:center;gap:6px;
+    background:rgba(20,34,46,.9);color:#EAF3FF;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+    box-shadow:0 4px 14px rgba(10,20,30,.22);border:1px solid rgba(255,255,255,.16);
+  }
+  .gps-chip.show{display:inline-flex;}
+  .gps-chip .gdot{width:7px;height:7px;border-radius:50%;background:#3B9EFF;box-shadow:0 0 0 3px rgba(59,158,255,.32);flex:none;}
+  .gps-chip .gclose{border:none;background:rgba(255,255,255,.15);color:#fff;width:16px;height:16px;border-radius:50%;font-size:11px;line-height:16px;text-align:center;cursor:pointer;margin-left:2px;}
+
+  /* GPS 实时蓝点 */
+  .gps-pin{position:relative;width:18px;height:18px;display:flex;align-items:center;justify-content:center;}
+  .gps-pin::before{
+    content:"";position:absolute;inset:-9px;border-radius:50%;
+    background:rgba(26,115,232,.26);animation:gpsPulse 2s ease-out infinite;
+  }
+  .gps-core{
+    width:14px;height:14px;border-radius:50%;background:#1A73E8;
+    border:2.6px solid #FFFFFF;box-shadow:0 2px 8px rgba(26,115,232,.55);z-index:2;
+  }
+  @keyframes gpsPulse{
+    0%{transform:scale(.6);opacity:.9;}
+    100%{transform:scale(1.9);opacity:0;}
+  }
 
   .legend{
     position:absolute;left:12px;bottom:10px;display:flex;gap:10px;align-items:center;
@@ -451,8 +479,12 @@
   <main class="map-wrap soft-tiles" id="mapWrap">
     <div id="lmap"></div>
     <div class="hud">
-      <div class="hud-title"><div class="h1"><i></i><span id="hudH1">Day 1 · 1月1日</span></div></div>
+      <div class="hud-left">
+        <div class="hud-title"><div class="h1"><i></i><span id="hudH1">Day 1 · 1月1日</span></div></div>
+        <div class="gps-chip" id="gpsChip"><span class="gdot"></span><span id="gpsTxt">定位中...</span><button class="gclose" id="gpsStop" title="关闭定位">×</button></div>
+      </div>
       <div class="map-tools">
+        <button class="mbtn" id="locBtn" title="定位我的位置">◎</button>
         <button class="mbtn" id="zoomIn" title="放大">＋</button>
         <button class="mbtn" id="zoomOut" title="缩小">－</button>
         <button class="mbtn" id="resetBtn" title="全貌">全貌</button>
@@ -1086,6 +1118,163 @@
       showToast("已切换：高清卫星实景图");
     }
   };
+
+  /* =========================================================
+     升级 #4：GPS 实时蓝点定位（含 WGS-84 → GCJ-02 高德无偏纠偏 + 实时测距）
+     ========================================================= */
+  (function initGPS(){
+    var locBtn  = document.getElementById("locBtn");
+    var gpsChip = document.getElementById("gpsChip");
+    var gpsTxt  = document.getElementById("gpsTxt");
+    var gpsStop = document.getElementById("gpsStop");
+    var gpsLayer = L.layerGroup().addTo(lmap);
+    var watchId = null, lastPos = null, firstFix = true;
+
+    function outOfChina(lat, lng){
+      return (lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271);
+    }
+    function tLat(x, y){
+      var ret = -100.0 + 2.0*x + 3.0*y + 0.2*y*y + 0.1*x*y + 0.2*Math.sqrt(Math.abs(x));
+      ret += (20.0*Math.sin(6.0*x*Math.PI) + 20.0*Math.sin(2.0*x*Math.PI))*2.0/3.0;
+      ret += (20.0*Math.sin(y*Math.PI) + 40.0*Math.sin(y/3.0*Math.PI))*2.0/3.0;
+      ret += (160.0*Math.sin(y/12.0*Math.PI) + 320*Math.sin(y*Math.PI/30.0))*2.0/3.0;
+      return ret;
+    }
+    function tLng(x, y){
+      var ret = 300.0 + x + 2.0*y + 0.1*x*x + 0.1*x*y + 0.1*Math.sqrt(Math.abs(x));
+      ret += (20.0*Math.sin(6.0*x*Math.PI) + 20.0*Math.sin(2.0*x*Math.PI))*2.0/3.0;
+      ret += (20.0*Math.sin(x*Math.PI) + 40.0*Math.sin(x/3.0*Math.PI))*2.0/3.0;
+      ret += (150.0*Math.sin(x/12.0*Math.PI) + 300.0*Math.sin(x/30.0*Math.PI))*2.0/3.0;
+      return ret;
+    }
+    function wgs84ToGcj02(lat, lng){
+      if(outOfChina(lat, lng)) return [lat, lng];
+      var a = 6378245.0, ee = 0.00669342162296594323;
+      var dLat = tLat(lng - 105.0, lat - 35.0), dLng = tLng(lng - 105.0, lat - 35.0);
+      var radLat = lat / 180.0 * Math.PI, magic = Math.sin(radLat);
+      magic = 1 - ee * magic * magic;
+      var sqrtMagic = Math.sqrt(magic);
+      dLat = (dLat * 180.0) / ((a * (1 - ee)) / (magic * sqrtMagic) * Math.PI);
+      dLng = (dLng * 180.0) / (a / sqrtMagic * Math.cos(radLat) * Math.PI);
+      return [lat + dLat, lng + dLng];
+    }
+    function distM(a, b){
+      var R = 6371000, r = Math.PI / 180;
+      var dLat = (b[0] - a[0]) * r, dLng = (b[1] - a[1]) * r;
+      var x = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLng/2)*Math.sin(dLng/2);
+      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+    function fmtDist(m){
+      if(m < 1000) return Math.round(m) + "m";
+      if(m < 10000) return (m / 1000).toFixed(1) + "km";
+      return Math.round(m / 1000) + "km";
+    }
+    function findNearestPoi(pos){
+      var best = null, bestD = Infinity;
+      for(var k in POIS){
+        if(!Object.prototype.hasOwnProperty.call(POIS, k)) continue;
+        var d = distM(pos, POIS[k].pos);
+        if(d < bestD){ bestD = d; best = POIS[k]; }
+      }
+      return { poi: best, dist: bestD };
+    }
+
+    function stopGPS(){
+      if(watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+      watchId = null; lastPos = null; firstFix = true;
+      gpsLayer.clearLayers();
+      locBtn.classList.remove("loc-on", "loc-busy");
+      gpsChip.classList.remove("show");
+    }
+
+    function renderBlueDot(pos, acc){
+      gpsLayer.clearLayers();
+      if(acc && acc < 2000){
+        L.circle(pos, {
+          radius: Math.max(acc, 18), color: "#1A73E8", weight: 1,
+          fillColor: "#1A73E8", fillOpacity: 0.14, interactive: false
+        }).addTo(gpsLayer);
+      }
+      var icon = L.divIcon({
+        className: "", html: '<div class="gps-pin"><div class="gps-core"></div></div>',
+        iconSize: [18, 18], iconAnchor: [9, 9]
+      });
+      var mk = L.marker(pos, { icon: icon, zIndexOffset: 1050 }).addTo(gpsLayer);
+      mk.on("click", function(ev){
+        L.DomEvent.stopPropagation(ev);
+        var dHotel = distM(pos, P.hotel);
+        var near = findNearestPoi(pos);
+        showToast("距朵亚酒店 " + fmtDist(dHotel) + (dHotel < 40000 && near.poi ? (" · 最近：" + near.poi.name.split(" · ")[0] + " " + fmtDist(near.dist)) : ""));
+      });
+    }
+
+    function onFix(geo){
+      var pos = wgs84ToGcj02(geo.coords.latitude, geo.coords.longitude);
+      var acc = geo.coords.accuracy || 30;
+      lastPos = pos;
+      locBtn.classList.remove("loc-busy");
+      locBtn.classList.add("loc-on");
+      renderBlueDot(pos, acc);
+
+      var dHotel = distM(pos, P.hotel);
+      var near = findNearestPoi(pos);
+      if(dHotel < 40000){
+        gpsTxt.textContent = "距酒店 " + fmtDist(dHotel) + (near.poi ? (" · 近" + near.poi.name.split(" · ")[0]) : "");
+        if(firstFix){
+          lmap.flyTo(pos, Math.max(lmap.getZoom(), 16), { duration: 0.65 });
+          showToast("已定位 · 距朵亚酒店 " + fmtDist(dHotel));
+        }
+      } else {
+        gpsTxt.textContent = "距长沙酒店 " + fmtDist(dHotel) + " · 点我查看";
+        if(firstFix){
+          showToast("你目前距长沙 " + fmtDist(dHotel) + "，已开启蓝点");
+        }
+      }
+      gpsChip.classList.add("show");
+      firstFix = false;
+    }
+
+    function onErr(err){
+      locBtn.classList.remove("loc-busy");
+      if(watchId === null) gpsChip.classList.remove("show");
+      var msg = "定位失败，请检查手机定位权限";
+      if(err && err.code === 1) msg = "未授权定位，请在微信/浏览器设置允许位置权限";
+      else if(err && err.code === 3) msg = "定位超时，请移至室外或稍后重试";
+      showToast(msg);
+      if(!lastPos) stopGPS();
+    }
+
+    locBtn.onclick = function(){
+      if(!navigator.geolocation){
+        showToast("当前浏览器不支持定位功能");
+        return;
+      }
+      if(watchId !== null && lastPos){
+        // 已开启定位：点击居中飞到蓝点位置
+        lmap.flyTo(lastPos, Math.max(lmap.getZoom(), 16), { duration: 0.6 });
+        var dHotel = distM(lastPos, P.hotel);
+        showToast("已回到我的位置 · 距朵亚酒店 " + fmtDist(dHotel));
+        return;
+      }
+      locBtn.classList.add("loc-busy");
+      gpsTxt.textContent = "正在获取 GPS...";
+      gpsChip.classList.add("show");
+      firstFix = true;
+      watchId = navigator.geolocation.watchPosition(onFix, onErr, {
+        enableHighAccuracy: true, maximumAge: 5000, timeout: 12000
+      });
+    };
+
+    gpsChip.onclick = function(e){
+      if(e.target === gpsStop) return;
+      if(lastPos) lmap.flyTo(lastPos, Math.max(lmap.getZoom(), 15), { duration: 0.65 });
+    };
+    gpsStop.onclick = function(e){
+      e.stopPropagation();
+      stopGPS();
+      showToast("已关闭实时定位");
+    };
+  })();
 
   scrollArea.addEventListener("click", function(e){
     var chk = e.target.closest("input[data-chk]");
