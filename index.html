@@ -516,8 +516,9 @@
     wuyi:      [28.1950, 112.9767],
     peiyuan:   [28.1996, 112.9768],
     wenchang:  [28.2043, 112.9768],
-    museumStn: [28.2062, 112.9890],
-    museum:    [28.2070, 112.9886],
+    beichen:   [28.2320, 112.9810],
+    kaifu:     [28.2200, 112.9770],
+    museum:    [28.2370, 112.9840],
     xjRdStn:   [28.1930, 112.9702],
     jzzStn:    [28.1888, 112.9604],
     jzzHead:   [28.1812, 112.9622],
@@ -558,8 +559,8 @@
     p10: {day:1, n:10, ico:"🏙️", dir:"right",  time:"21:00", name:"IFS 七楼天台", nav:"长沙IFS国金中心", addr:"芙蓉区解放西路188号IFS 7F", desc:"出太平街北口步行 550m 拍 KAWS 雕塑和夜景，之后步行 450m 回酒店。", pos:P.ifs},
 
     q1:  {day:2, n:1, ico:"🥟", dir:"left",   time:"07:50", name:"退房 + 双燕楼馄饨", nav:"双燕楼(太平街店)", addr:"天心区五一大道/太平街口", desc:"退房（随身背包轻装背着，或寄前台傍晚吃晚饭顺路取）。鲜肉馄饨 15 元。", pos:P.syl},
-    q2:  {day:2, n:2, ico:"🏛️", dir:"top",    time:"09:00", name:"湖南博物院", nav:"湖南博物院", addr:"开福区东风路50号（6号线烈士公园南1A口）", desc:"4 人打车 15 分钟直达最省力。9 点开门进马王堆基本陈列，馆内有免费自助存包柜。", warn:"16:00 停入；禁带自拍杆/三脚架；必须带身份证原件。", pos:P.museum},
-    q3:  {day:2, n:3, ico:"🍲", dir:"left",   time:"12:15", name:"南门口 · 午餐", nav:"南门口", addr:"天心区黄兴南路南门口", desc:"6 号线转 1 号线至南门口站。五娭毑臭豆腐 + 公交新村粉店或周边湘菜。", pos:P.wuaijie},
+    q2:  {day:2, n:2, ico:"🏛️", dir:"top",    time:"09:00", name:"长沙博物馆", nav:"长沙博物馆", addr:"开福区湘江北路滨江文化园（1号线北辰三角洲站步行约15分）", desc:"已预约确认（省博没抢到，市博转正）。9 点开门看「湘江北去」古代史 +「中流击水」近代史，镇馆之宝象纹大铜铙和长沙窑外销瓷，2.5 小时从容看完。", warn:"9:00–17:00，16:30 停入；带身份证原件，凭预约二维码入场。", pos:P.museum},
+    q3:  {day:2, n:3, ico:"🍲", dir:"left",   time:"12:15", name:"南门口 · 午餐", nav:"南门口", addr:"天心区黄兴南路南门口", desc:"1 号线北辰三角洲直达南门口站（6 站约 15 分，先步行回地铁站）。五娭毑臭豆腐 + 公交新村粉店或周边湘菜。", pos:P.wuaijie},
     q4:  {day:2, n:4, ico:"🏯", dir:"right",  time:"13:15", name:"天心阁古城墙", nav:"天心阁", addr:"天心区天心路3号", desc:"门票约 30 元（学生半价），白天正常开放不受夜场暂停影响。", pos:P.txg},
     q5:  {day:2, n:5, ico:"📜", dir:"bottom", time:"14:30", name:"第一师范（城南书院）", nav:"毛泽东与第一师范纪念馆", addr:"天心区书院路356号（城南书院校区）", desc:"免费实名预约，民国校舍极出片。", warn:"16:30 停入 / 17:00 闭馆；切勿导错到梅溪湖东方红校区！", pos:P.first},
     q6:  {day:2, n:6, ico:"☕", dir:"left",   time:"17:30", name:"潮宗街 & 晚餐", nav:"潮宗街历史文化街区", addr:"开福区潮宗街（朵亚酒店马路对面）", desc:"就在酒店马路对面！早上存了包此时顺路取回。吃剁椒鱼头/湘菜，慢逛咖啡老街。", pos:P.chaozong},
@@ -578,8 +579,8 @@
     {id:"d1j", day:1, mode:"walk",   paths:[P.wuyi, P.hotel, P.dufu, P.poziW, P.hgd, P.tpsMid, P.tpn, P.ifs, P.hotel]},
 
     {id:"d2a", day:2, mode:"walk",   paths:[P.hotel, P.tpn, P.syl]},
-    {id:"d2c", day:2, mode:"taxi",   paths:[P.syl, P.wuyi, P.wenchang, P.museum]},
-    {id:"d2e", day:2, mode:"subway", paths:[P.museum, P.museumStn, P.wenchang, P.peiyuan, P.wuyi, P.hxSq, P.nmk]},
+    {id:"d2c", day:2, mode:"taxi",   paths:[P.syl, P.wuyi, P.wenchang, P.chaozong, P.kaifu, P.beichen, P.museum]},
+    {id:"d2e", day:2, mode:"subway", paths:[P.museum, P.beichen, P.kaifu, P.wenchang, P.peiyuan, P.wuyi, P.hxSq, P.nmk]},
     {id:"d2g", day:2, mode:"walk",   paths:[P.nmk, P.wuaijie, P.txg, P.first]},
     {id:"d2i", day:2, mode:"taxi",   paths:[P.first, P.hxSq, P.wuyi, P.hotel, P.chaozong, P.wanda]},
     {id:"d2k", day:2, mode:"walk",   paths:[P.chaozong, P.xjRdStn]},
@@ -601,9 +602,9 @@
     {day:1, start:"2027-01-01 20:55", end:"2027-01-01 22:00", time:"21:00", type:"poi",  ref:"p10",title:"IFS 七楼天台 → 回酒店", chips:[["KAWS 夜景",""],["步行 450m 回店",""]]},
 
     {day:2, start:"2027-01-02 07:50", end:"2027-01-02 08:30", time:"07:50", type:"poi",  ref:"q1", title:"退房 + 双燕楼馄饨", chips:[["¥15",""],["轻装背包",""]]},
-    {day:2, start:"2027-01-02 08:30", end:"2027-01-02 09:00", time:"08:30", type:"move", seg:"d2c", ico:"🚕", title:"4 人打车 → 湖南博物院 · 15 分", desc:"比 1 号线转 6 号线更省力"},
-    {day:2, start:"2027-01-02 09:00", end:"2027-01-02 12:00", time:"09:00", type:"poi",  ref:"q2", title:"湖南博物院", chips:[["带身份证原件","warn"],["免费存包柜",""]]},
-    {day:2, start:"2027-01-02 12:00", end:"2027-01-02 13:10", time:"12:15", type:"poi",  ref:"q3", title:"南门口 · 午餐", chips:[["6转1号线",""],["臭豆腐·粉店",""]]},
+    {day:2, start:"2027-01-02 08:30", end:"2027-01-02 09:00", time:"08:30", type:"move", seg:"d2c", ico:"🚕", title:"4 人打车 → 长沙博物馆 · 约 20 分", desc:"沿湘江中路北上直达滨江文化园，比 1 号线+步行15分省力"},
+    {day:2, start:"2027-01-02 09:00", end:"2027-01-02 11:40", time:"09:00", type:"poi",  ref:"q2", title:"长沙博物馆（已预约）", chips:[["带身份证原件","warn"],["湘江北去·中流击水",""]]},
+    {day:2, start:"2027-01-02 11:40", end:"2027-01-02 13:10", time:"12:15", type:"poi",  ref:"q3", title:"南门口 · 午餐", chips:[["1号线直达6站",""],["臭豆腐·粉店",""]]},
     {day:2, start:"2027-01-02 13:10", end:"2027-01-02 14:25", time:"13:15", type:"poi",  ref:"q4", title:"天心阁古城墙", chips:[["¥30/学生半价",""],["白天开放",""]]},
     {day:2, start:"2027-01-02 14:25", end:"2027-01-02 16:30", time:"14:30", type:"poi",  ref:"q5", title:"第一师范（城南书院）", chips:[["16:30 停入","warn"],["书院路356号",""]]},
     {day:2, start:"2027-01-02 16:30", end:"2027-01-02 19:20", time:"17:30", type:"poi",  ref:"q6", title:"潮宗街 & 晚餐", chips:[["酒店对面",""],["顺路取包",""],["剁椒鱼头",""]]},
@@ -613,8 +614,7 @@
   ];
 
   var BOOKINGS = [
-    {id:"bk_csm",  target:"2026-12-27 14:00", label:"12/27 今天", title:"长沙博物馆 1/2 上午（兜底）", sub:"公众号免费 · 提前 7 天已放票，明晚抢到省博再取消"},
-    {id:"bk_hnm",  target:"2026-12-28 20:00", label:"12/28 20:00", title:"湖南博物院 · 1/2 上午", sub:"公众号/支付宝底部「个人预约」0 元基本陈列 · 1 单约 4 人", urgent:true},
+    {id:"bk_csm",  target:"2026-12-27 14:00", label:"已预约", title:"长沙博物馆 1/2 上午 ✓ 已确认", sub:"湖南博物院没抢到，市博转正 · 带身份证原件，凭预约二维码入场"},
     {id:"bk_ylsy", target:"2026-12-29 09:00", label:"12/29 白天",  title:"岳麓书院 · 1/1 下午", sub:"微信小程序 ¥40（学生 ¥20）· 与岳麓山两套系统"},
     {id:"bk_jzz",  target:"2026-12-29 20:00", label:"12/29 20:00", title:"橘子洲 + 岳麓山（1/1）", sub:"同平台分两单约 · 1 微信号约 4 人 · 橘子洲选 9–12 点", urgent:true},
     {id:"bk_dy",   target:"2026-12-30 09:00", label:"12/30 白天",  title:"第一师范 · 1/2 下午", sub:"支付宝「毛泽东与第一师范纪念馆」免费 · 16:30 停入"},
